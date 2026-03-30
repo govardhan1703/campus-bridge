@@ -25,7 +25,13 @@ const MONGODB_URL =
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const routes = ["http://localhost:5174", "http://localhost:5173"];
+// Allow all local dev frontend ports used by this workspace
+const routes = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://localhost:5175",
+  "http://localhost:5176",
+];
 app.use(
   cors({
     origin: routes,

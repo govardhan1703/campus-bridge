@@ -102,7 +102,7 @@ const HomePage = () => {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => navigate("/login")}
+              onClick={() => navigate("/register")}
               className="mt-8 px-8 py-4 bg-white text-indigo-700 font-semibold rounded-full shadow-lg hover:bg-gray-100 transition"
             >
               Get Started
@@ -205,7 +205,7 @@ const HomePage = () => {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => navigate("/login")}
+              onClick={() => navigate("/register")}
               className="px-12 py-6 bg-white text-indigo-700 font-semibold rounded-full shadow-lg hover:bg-gray-100 transition"
             >
               Sign Up Now

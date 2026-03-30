@@ -8,10 +8,8 @@ import {
 } from "../utils/emailTemplates.js";
 import { transporter } from "../configurations/nodeMailerConfig.js";
 import User from "../models/studentSchema.js";
-
 //cache to store otp's
 const otpCache = new NodeCache({ stdTTL: 300 });
-
 //otp generation
 const generateOtp = (key) => {
   const min = 100000;

@@ -1,44 +1,74 @@
-import { useState, useContext } from "react";
-import { useNavigate } from "react-router-dom";
-import { Mail, Lock, Loader } from "lucide-react";
-import { toast } from "react-toastify";
+import React, { useState, useContext } from "react";
+import { Mail, Lock } from "lucide-react";
 import { motion } from "framer-motion";
+import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 import Input from "../components/Input";
-import { login } from "../apis/userApi";
-import { AuthContext } from "../auth/AuthProvider.jsx";
+import { AuthContext } from "../auth/AuthProvider";
+import { collegeLogin } from "../apis/collegeApi"; // ✅ NEW API
+import { login as userLogin } from "../apis/userApi";
 
-const LoginPage = () => {
+const Login = () => {
+  const [state, setState] = useState("Student");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
-  const { fetchUser } = useContext(AuthContext);
+  const { setadminToken, setfacultyToken, fetchUser } = useContext(AuthContext);
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setIsLoading(true); // Show loader immediately
+  const onSubmitHandler = async (event) => {
+    event.preventDefault();
 
     try {
-      const response = await login({ email, password });
+      if (state === "Admin") {
+        // ✅ Admin (College) Login
+        const data = await collegeLogin({ email, password });
 
-      if (response.success) {
-        toast.success(response.message);
-        localStorage.setItem("student_id", response.student?._id);
-        await fetchUser();
-        navigate("/");
+        if (data.success) {
+          localStorage.setItem("AdminToken", data.token);
+          setadminToken(data.token);
+          toast.success("Admin Login Successful");
+          navigate("/admin-dashboard");
+        } else {
+          toast.error(data.message);
+        }
+        } else if (state === "Student") {
+          // Student login
+          const data = await userLogin({ email, password });
+          if (data.success) {
+            localStorage.setItem("StudentToken", data.token);
+            toast.success("Student Login Successful");
+            // refresh auth context user
+            try {
+              await fetchUser();
+            } catch (e) {
+              console.error("fetchUser after login failed", e);
+            }
+            navigate("/Dashboard");
+          } else {
+            toast.error(data.message || "Student login failed");
+          }
       } else {
-        toast.error(response.message || "Invalid credentials");
+        // ✅ Faculty Login (keep your existing API if working)
+        const { data } = await axios.post("/api/faculty/login", {
+          email,
+          password,
+        });
+
+        if (data.success) {
+          localStorage.setItem("FacultyToken", data.token);
+          setfacultyToken(data.token);
+          toast.success("Faculty Login Successful");
+          navigate("/faculty-dashboard");
+        } else {
+          toast.error(data.message);
+        }
       }
     } catch (error) {
-      console.error(error);
+      console.log(error);
       toast.error(
-        error?.response?.data?.message ||
-          error?.message ||
-          "Login failed. Please try again."
+        error?.message || "Something went wrong. Please try again."
       );
-    } finally {
-      setIsLoading(false); // Always hide loader after response
     }
   };
 
@@ -50,9 +80,11 @@ const LoginPage = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
       >
-        <h2 className="text-3xl font-bold text-center">Welcome Back</h2>
+        <h2 className="text-3xl font-bold text-center">
+          <span className="text-white">{state}</span> Login
+        </h2>
 
-        <form onSubmit={handleLogin} className="mt-6 space-y-4">
+        <form onSubmit={onSubmitHandler} className="mt-6 space-y-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -64,7 +96,7 @@ const LoginPage = () => {
               placeholder="Email Address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              disabled={isLoading}
+              required
             />
           </motion.div>
 
@@ -79,7 +111,7 @@ const LoginPage = () => {
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              disabled={isLoading}
+              required
             />
           </motion.div>
 
@@ -87,43 +119,40 @@ const LoginPage = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.4 }}
-            className="cursor-pointer w-full py-3 font-bold bg-purple-500 rounded-xl hover:bg-purple-600 focus:outline-none"
+            className="w-full py-3 font-bold bg-purple-500 rounded-xl hover:bg-purple-600 focus:outline-none"
             type="submit"
-            disabled={isLoading}
           >
-            {isLoading ? (
-              <Loader className="mx-auto animate-spin" size={24} />
-            ) : (
-              "Login"
-            )}
+            Login
           </motion.button>
         </form>
 
+        {/* 🔁 Switch Login */}
         <div className="mt-4 text-center">
-          <p>
-            Don't have an account?{" "}
-            <span
-              className="text-blue-400 cursor-pointer hover:underline"
-              onClick={() => navigate("/register")}
-            >
-              Sign up
-            </span>
-          </p>
-        </div>
-
-        <div className="mt-2 text-center">
-          <p>
-            <span
-              className="text-blue-400 cursor-pointer hover:underline"
-              onClick={() => navigate("/register")}
-            >
-              Forgot your password?
-            </span>
-          </p>
+          {state === "Admin" ? (
+            <p>
+              Faculty Login?{" "}
+              <span
+                className="text-blue-400 cursor-pointer hover:underline"
+                onClick={() => setState("Faculty")}
+              >
+                Click here
+              </span>
+            </p>
+          ) : (
+            <p>
+              Admin Login?{" "}
+              <span
+                className="text-blue-400 cursor-pointer hover:underline"
+                onClick={() => setState("Admin")}
+              >
+                Click here
+              </span>
+            </p>
+          )}
         </div>
       </motion.div>
     </div>
   );
 };
 
-export default LoginPage;
+export default Login;

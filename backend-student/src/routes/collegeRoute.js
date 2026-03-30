@@ -19,7 +19,8 @@ import { adminlogin } from "../controllers/facultyController.js";
 
 const router = express.Router();
 
-router.post('/admin-login',adminlogin);
+// Admin-specific login route
+router.post("/admin-login", adminlogin);
 router.post(
   "/register",
   registerCollegeValidator,
